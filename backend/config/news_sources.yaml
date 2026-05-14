@@ -1,0 +1,11 @@
+sources:
+  - name: cls_7x24
+    display: 财联社 7x24
+    url: https://www.cls.cn/nodeapi/telegraphList?app=CailianpressWeb&os=web&sv=7.7.5
+    type: cls_api
+    priority: primary
+  - name: wallstreetcn_news
+    display: 华尔街见闻
+    url: https://wallstreetcn.com/rss.xml
+    type: rss
+    priority: backup
