@@ -1,6 +1,17 @@
-default: deepseek
+default: local_qwen7b
 
 providers:
+  # ---------- 本地 Ollama ----------
+  local_qwen7b:
+    base_url: http://localhost:11434/v1
+    api_key_env: OLLAMA_KEY   # ollama 不验证，env 填任意非空字符串即可
+    model: qwen2.5:7b
+  local_qwen7b_32k:           # 长上下文版本，用于日报合成
+    base_url: http://localhost:11434/v1
+    api_key_env: OLLAMA_KEY
+    model: qwen2.5:7b-32k
+
+  # ---------- 云端备份/混合 ----------
   deepseek:
     base_url: https://api.deepseek.com/v1
     api_key_env: DEEPSEEK_API_KEY
@@ -22,9 +33,11 @@ providers:
     api_key_env: ARK_API_KEY
     model: doubao-pro-32k
 
+# 任务路由：local_qwen7b 跑全部任务（首选）；
+# 若需要混合云端（事件分类本地、影响分析云端），把对应 task 改成云端 provider 名即可。
 routing:
-  event_classification: glm
-  importance_scoring: deepseek
-  impact_analysis: qwen
-  macro_analysis: qwen
-  daily_report: moonshot
+  event_classification: local_qwen7b
+  importance_scoring:   local_qwen7b
+  impact_analysis:      local_qwen7b
+  macro_analysis:       local_qwen7b
+  daily_report:         local_qwen7b_32k
