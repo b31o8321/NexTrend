@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json, logging
+from datetime import datetime
 from sqlalchemy.orm import Session
 from ..models import Event, Holding
 from .llm import LLMClient, get_llm
@@ -61,7 +62,13 @@ class Scorer:
         event.personal_score = score_personal(event, holdings)
 
     def score_pending(self, db: Session) -> int:
-        pending = db.query(Event).filter(Event.macro_score == 0).all()
+        from datetime import timedelta
+        cutoff = datetime.utcnow() - timedelta(days=2)
+        pending = (db.query(Event)
+                   .filter(Event.macro_score == 0,
+                           Event.first_seen_at >= cutoff,
+                           Event.category != 'noise')
+                   .all())
         holdings = db.query(Holding).all()
         for e in pending:
             self.score_event(e, holdings)

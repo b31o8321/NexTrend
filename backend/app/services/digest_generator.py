@@ -1,11 +1,15 @@
 from __future__ import annotations
 import logging
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 from sqlalchemy import asc
 from ..models import Event, Digest, Holding, NewsItem
 from .macro_analyzer import MacroAnalyzer
 from .llm import LLMClient, get_llm
+
+SHANGHAI = ZoneInfo("Asia/Shanghai")
+UTC = ZoneInfo("UTC")
 
 log = logging.getLogger(__name__)
 
@@ -43,17 +47,28 @@ class DigestGenerator:
         return self._summary_llm
 
     def generate_for(self, db: Session, date: datetime) -> Digest:
-        day = date.strftime("%Y-%m-%d")
+        # Convert to Shanghai timezone to get the correct calendar day
+        if date.tzinfo is None:
+            date_sh = date.replace(tzinfo=UTC).astimezone(SHANGHAI)
+        else:
+            date_sh = date.astimezone(SHANGHAI)
+        day = date_sh.strftime("%Y-%m-%d")
+
         existing = db.query(Digest).filter(Digest.date == day).first()
         if existing:
             return existing
 
-        start = datetime(date.year, date.month, date.day) - timedelta(days=1)
-        end = start + timedelta(days=1)
-        # 入选：宏观重要 OR 持仓告警（避免漏掉高 personal_score 的关键事件）
+        # Compute Shanghai calendar yesterday [00:00, 24:00) → naive UTC for DB query
+        today_start_sh = date_sh.replace(hour=0, minute=0, second=0, microsecond=0)
+        yesterday_start_sh = today_start_sh - timedelta(days=1)
+        start_utc = yesterday_start_sh.astimezone(UTC).replace(tzinfo=None)
+        end_utc = today_start_sh.astimezone(UTC).replace(tzinfo=None)
+
+        # 入选：宏观重要 OR 持仓告警（避免漏掉高 personal_score 的关键事件），排除 noise
         events = (db.query(Event)
-                  .filter(Event.first_seen_at >= start, Event.first_seen_at < end,
-                          (Event.macro_score >= MACRO_THRESHOLD) | (Event.personal_score >= HIGH_PERSONAL))
+                  .filter(Event.first_seen_at >= start_utc, Event.first_seen_at < end_utc,
+                          (Event.macro_score >= MACRO_THRESHOLD) | (Event.personal_score >= HIGH_PERSONAL),
+                          Event.category != 'noise')
                   .order_by(Event.personal_score.desc(), Event.macro_score.desc())
                   .limit(TOP_N).all())
 

@@ -24,6 +24,14 @@ providers:
     base_url: https://open.bigmodel.cn/api/paas/v4
     api_key_env: ZHIPU_API_KEY
     model: glm-4-flash
+  glm_47:                       # 旗舰，推理强，用于打分/影响分析
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    api_key_env: ZHIPU_API_KEY
+    model: glm-4.7
+  glm_45_air:                   # 中型，性价比高，用于长文分析
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    api_key_env: ZHIPU_API_KEY
+    model: glm-4.5-air
   moonshot:
     base_url: https://api.moonshot.cn/v1
     api_key_env: MOONSHOT_API_KEY
@@ -36,8 +44,8 @@ providers:
 # 任务路由：local_qwen7b 跑全部任务（首选）；
 # 若需要混合云端（事件分类本地、影响分析云端），把对应 task 改成云端 provider 名即可。
 routing:
-  event_classification: local_qwen7b
-  importance_scoring:   local_qwen7b
-  impact_analysis:      local_qwen7b
-  macro_analysis:       local_qwen7b
-  daily_report:         local_qwen7b_32k
+  event_classification: local_qwen7b      # 高频简单任务，本地
+  importance_scoring:   glm_47            # 量化打分，旗舰 GLM-4.7（思维链）
+  impact_analysis:      glm_47            # 持仓影响推演，旗舰 GLM-4.7
+  macro_analysis:       glm_45_air        # 长文宏观分析，GLM-4.5-air（12M tokens 余额充足）
+  daily_report:         local_qwen7b_32k  # 长上下文合成，本地 32k

@@ -66,11 +66,20 @@ class EventExtractor:
                    .order_by(NewsItem.published_at.desc())
                    .limit(limit).all())
         created = 0
+        noise_event = None  # lazy sentinel — avoids re-processing noise on next run
         for n in pending:
             extracted = self.extract(n.title, n.content)
             if not extracted:
-                # mark as processed (event_id stays None for noise — but we won't reprocess
-                # because of the "noise" log; for V0.1 keep simple — skip and revisit)
+                # Link to a sentinel noise event so event_id.is_(None) filter won't pick it up again
+                if noise_event is None:
+                    noise_event = (db.query(Event)
+                                   .filter(Event.category == 'noise', Event.title == '__noise__')
+                                   .first())
+                    if not noise_event:
+                        noise_event = Event(title='__noise__', summary='', category='noise',
+                                            first_seen_at=datetime.utcnow())
+                        db.add(noise_event); db.flush()
+                n.event_id = noise_event.id
                 continue
             existing = self._find_existing_event(db, extracted)
             if existing:
