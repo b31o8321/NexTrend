@@ -51,7 +51,8 @@ def daily_digest():
         try:
             d = DigestGenerator().generate_for(db, datetime.utcnow())
             push_all(db, kind="digest", title=f"📊 投研日报 {d.date}",
-                     body=d.content_md, target_ref=f"digest:{d.date}")
+                     body=d.content_md, target_ref=f"digest:{d.date}",
+                     channels=["serverchan", "email", "apple_notes"])
         except Exception as e:
             log.exception("daily_digest failed: %s", e)
 

@@ -5,6 +5,7 @@ from email.header import Header
 import httpx
 from sqlalchemy.orm import Session
 from ..models import Push
+from .notes_publisher import publish_to_notes
 
 log = logging.getLogger(__name__)
 
@@ -52,13 +53,27 @@ class EmailSender:
             return False, str(e)
 
 
+class NotesSender:
+    """Apple Notes 推送（macOS 本机）。仅日报推送，不建议用于实时告警。"""
+    def __init__(self, folder: str | None = None):
+        self.folder = folder or os.getenv("NOTES_FOLDER", "NexTrend")
+
+    def send(self, title: str, body: str) -> tuple[bool, str | None]:
+        return publish_to_notes(title=title, body_md=body, folder=self.folder)
+
+
 def push_all(db: Session, kind: str, title: str, body: str, target_ref: str | None = None,
              channels: list[str] | None = None) -> dict:
     channels = channels or ["serverchan", "email"]
+    senders = {"serverchan": ServerChan, "email": EmailSender, "apple_notes": NotesSender}
     results = {}
     for ch in channels:
-        sender = ServerChan() if ch == "serverchan" else EmailSender()
-        ok, err = sender.send(title, body)
+        sender_cls = senders.get(ch)
+        if sender_cls is None:
+            log.warning("unknown push channel: %s", ch)
+            results[ch] = False
+            continue
+        ok, err = sender_cls().send(title, body)
         db.add(Push(kind=kind, channel=ch, target_ref=target_ref,
                     title=title, body=body, success=ok, error=err))
         results[ch] = ok
