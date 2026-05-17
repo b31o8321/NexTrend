@@ -25,6 +25,11 @@ make dev
 |---|---|
 | `make install` | 安装 backend + frontend 依赖 |
 | `make dev` | 开发模式，热重载，前后端单终端 |
+| `make start` | 后台启动两个服务 |
+| `make stop` | 停止后台服务 |
+| `make status` | 查看运行状态 |
+| `make logs` | tail -f 日志 |
+| `make install-daemon` | 装 launchd 自启动（Mac 启动后自动起） |
 | `make build` | 构建前端 production bundle |
 | `make serve` | 生产模式启动 |
 | `make test` | 跑后端 pytest |
