@@ -3,8 +3,6 @@ set -e
 cd "$(dirname "$0")/.."
 
 REPO=$(pwd)
-UV_BIN=$(which uv)
-PNPM_BIN=$(which pnpm)
 
 if [ ! -f backend/.env ]; then
   echo "❌ backend/.env 不存在。先 cp backend/.env.example backend/.env"
@@ -16,7 +14,12 @@ mkdir -p logs
 # 先停掉手动启动的（如有）
 ./scripts/stop.sh 2>/dev/null || true
 
+chmod +x scripts/daemon-backend.sh scripts/daemon-frontend.sh
+
 mkdir -p ~/Library/LaunchAgents
+
+# 用 wrapper 脚本启动：wrapper 内部 source backend/.env 后 exec uvicorn / pnpm
+# 这样 launchd 进程能拿到 OLLAMA_KEY / ZHIPU_API_KEY 等环境变量
 
 cat > ~/Library/LaunchAgents/com.nextrend.backend.plist <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -24,21 +27,14 @@ cat > ~/Library/LaunchAgents/com.nextrend.backend.plist <<EOF
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.nextrend.backend</string>
-  <key>WorkingDirectory</key><string>${REPO}/backend</string>
+  <key>WorkingDirectory</key><string>${REPO}</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
   </dict>
   <key>ProgramArguments</key>
   <array>
-    <string>${UV_BIN}</string>
-    <string>run</string>
-    <string>uvicorn</string>
-    <string>app.main:app</string>
-    <string>--host</string>
-    <string>127.0.0.1</string>
-    <string>--port</string>
-    <string>8000</string>
+    <string>${REPO}/scripts/daemon-backend.sh</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -54,15 +50,14 @@ cat > ~/Library/LaunchAgents/com.nextrend.frontend.plist <<EOF
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.nextrend.frontend</string>
-  <key>WorkingDirectory</key><string>${REPO}/frontend</string>
+  <key>WorkingDirectory</key><string>${REPO}</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
   </dict>
   <key>ProgramArguments</key>
   <array>
-    <string>${PNPM_BIN}</string>
-    <string>dev</string>
+    <string>${REPO}/scripts/daemon-frontend.sh</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

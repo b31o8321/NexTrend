@@ -13,6 +13,11 @@ if [ ! -f backend/.env ]; then
   exit 1
 fi
 
+# 加载 .env 到子进程环境（否则 LLM/push key 拿不到，scheduler 会全部报 No API key）
+set -a
+source backend/.env
+set +a
+
 if [ ! -d backend/.venv ]; then
   echo "📦 First run — installing backend deps (uv sync)..."
   (cd backend && uv sync --extra dev)

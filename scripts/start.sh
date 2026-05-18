@@ -7,6 +7,11 @@ if [ ! -f backend/.env ]; then
   exit 1
 fi
 
+# 加载 .env 到子进程环境（否则 LLM/push key 拿不到，scheduler 全部 No API key 报错）
+set -a
+source backend/.env
+set +a
+
 mkdir -p logs
 
 # 已经在跑?

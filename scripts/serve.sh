@@ -10,6 +10,10 @@ if [ ! -f backend/.env ]; then
   exit 1
 fi
 
+set -a
+source backend/.env
+set +a
+
 echo "📦 Building frontend..."
 (cd frontend && pnpm install --frozen-lockfile && pnpm build)
 
